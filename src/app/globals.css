@@ -305,24 +305,26 @@ html[data-intro] .intro-overlay.is-skipping {
   100% { transform: translateX(0); }
 }
 
-/* ── 3D hero card: holographic overlays ── */
-.hero-scanlines {
-  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.18) 0 1px, transparent 1px 3px);
+/* ── Living hero portrait (components/site/interactive-portrait) ── */
+.portrait-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+  /* Melts into the page at the waist instead of ending on a hard edge */
+  mask-image: linear-gradient(to bottom, #000 80%, transparent 99%);
+  -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 99%);
 }
-.hero-sweep {
-  top: -35%;
-  background: linear-gradient(to bottom, transparent, rgba(255, 195, 0, 0.16), transparent);
-  animation: hero-sweep 4.5s cubic-bezier(0.45, 0, 0.55, 1) infinite;
-}
-@keyframes hero-sweep {
-  from { transform: translateY(0); }
-  to { transform: translateY(400%); }
-}
-.hero-grid {
-  background-image:
-    linear-gradient(rgba(255, 195, 0, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 195, 0, 0.07) 1px, transparent 1px);
-  background-size: 20px 20px;
+.portrait-glow {
+  position: absolute;
+  inset: 4% -14% 2%;
+  z-index: -1;
+  background:
+    radial-gradient(closest-side, color-mix(in oklab, var(--brand) 26%, transparent), transparent) 50% 62% / 100% 78% no-repeat,
+    radial-gradient(closest-side, color-mix(in oklab, var(--foreground) 12%, transparent), transparent) 56% 88% / 78% 34% no-repeat;
+  opacity: var(--glow, 1);
+  transform: translate3d(var(--back-x, 0), var(--back-y, 0), 0);
 }
 
 /* ── Home hero backdrop: faint grid + a gold glow that follows the cursor ── */
@@ -342,8 +344,11 @@ html[data-intro] .intro-overlay.is-skipping {
     color-mix(in oklab, var(--brand) 16%, transparent),
     transparent 65%
   );
-  transition: background 0.2s ease;
+  /* Registered below, so the light glides to the cursor and settles */
+  transition: --spot-x 0.5s ease-out, --spot-y 0.5s ease-out;
 }
+@property --spot-x { syntax: "<length-percentage>"; inherits: true; initial-value: 75%; }
+@property --spot-y { syntax: "<length-percentage>"; inherits: true; initial-value: 35%; }
 
 /* ── Toolbox marquee ── */
 .marquee {

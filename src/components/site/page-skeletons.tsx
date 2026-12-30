@@ -30,7 +30,7 @@ function CardGrid({ count = 4 }: { count?: number }) {
 export function HomeSkeleton() {
   return (
     <Shell>
-      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1fr_20rem]">
+      <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-[1fr_27rem]">
         <div className="order-2 lg:order-1">
           <Skeleton className="h-7 w-40 rounded-full" />
           <Skeleton className="mt-6 h-11 w-4/5 sm:h-14" />
@@ -41,7 +41,7 @@ export function HomeSkeleton() {
             <Skeleton className="h-11 w-32 rounded-full" />
           </div>
         </div>
-        <Skeleton className="order-1 mx-auto aspect-[3/4] w-64 rounded-2xl lg:order-2 lg:w-full" />
+        <Skeleton className="order-1 mx-auto aspect-[49/73] w-[250px] rounded-2xl sm:w-[320px] lg:order-2 lg:w-full" />
       </div>
       <Skeleton className="mt-20 h-3 w-28" />
       <div className="mt-6">

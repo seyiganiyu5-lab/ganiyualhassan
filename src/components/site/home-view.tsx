@@ -5,19 +5,19 @@ import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { useT } from "@/lib/i18n/context";
 import { EASE, Reveal, WordReveal, useIntroDone } from "./motion";
-import { HeroCard } from "./hero-card";
+import { InteractivePortrait } from "./interactive-portrait/interactive-portrait";
 import type { Project, Testimonial } from "@/lib/types";
 import { Testimonials } from "./testimonials";
 import { ProjectGrid } from "./project-card";
 
 export function HomeView({
   name,
-  avatarUrl,
+  social,
   projects,
   testimonials = [],
 }: {
   name: string;
-  avatarUrl: string;
+  social: { label: string; href: string }[];
   projects: Project[];
   testimonials?: Testimonial[];
 }) {
@@ -43,15 +43,15 @@ export function HomeView({
       >
         <div aria-hidden className="hero-grid-bg pointer-events-none absolute inset-0 -z-10" />
         <div aria-hidden className="hero-spot pointer-events-none absolute inset-0 -z-10" />
-      <div className="container-site grid grid-cols-1 items-center gap-14 pt-12 pb-20 sm:pt-20 sm:pb-28 lg:grid-cols-[1fr_auto] lg:gap-10">
-        {/* 3D card — first on phones, right-hand column on desktop */}
+      <div className="container-site grid grid-cols-1 items-center gap-6 pt-6 pb-20 sm:pt-10 sm:pb-24 lg:grid-cols-[1fr_auto] lg:gap-10">
+        {/* Living portrait — first on phones, right-hand column on desktop */}
         <motion.div
           className="lg:order-2"
-          initial={{ opacity: 0, y: 24, scale: 0.96 }}
-          animate={ready ? { opacity: 1, y: 0, scale: 1 } : undefined}
+          initial={{ opacity: 0, y: 24 }}
+          animate={ready ? { opacity: 1, y: 0 } : undefined}
           transition={{ duration: 0.9, ease: EASE, delay: 0.2 }}
         >
-          <HeroCard name={name} avatarUrl={avatarUrl} />
+          <InteractivePortrait alt={`${name}, ${t.site.role}`} play={ready} className="mx-auto w-[250px] sm:w-[320px] lg:w-[430px]" />
         </motion.div>
         <div className="lg:order-1">
         <h1 className="max-w-3xl text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-6xl">
@@ -71,16 +71,33 @@ export function HomeView({
         <motion.div {...fadeIn(0.7)} className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm">
           <Link
             href="/work"
+            data-gaze
             className="group inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 font-medium text-primary-foreground shadow-[0_8px_30px_-8px] shadow-primary/60 transition-transform hover:-translate-y-0.5"
           >
             {t.site.home.seeWork}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Link>
-          <Link href="/contact" className="group inline-flex items-center gap-1.5 font-medium">
+          <Link href="/contact" data-gaze className="group inline-flex items-center gap-1.5 font-medium">
             <span className="link-underline">{t.site.home.getInTouch}</span>
             <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
           </Link>
         </motion.div>
+        {social.length > 0 && (
+          <motion.ul {...fadeIn(0.8)} className="mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
+            {social.map((l) => (
+              <li key={l.label}>
+                <a
+                  href={l.href}
+                  data-gaze
+                  className="link-underline transition-colors hover:text-foreground"
+                  {...(l.href.startsWith("http") && { target: "_blank", rel: "noopener noreferrer" })}
+                >
+                  {l.label}
+                </a>
+              </li>
+            ))}
+          </motion.ul>
+        )}
         </div>
       </div>
       </section>

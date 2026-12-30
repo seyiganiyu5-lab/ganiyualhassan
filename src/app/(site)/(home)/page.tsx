@@ -1,4 +1,5 @@
 import { getSelectedProjects, getSettings, getTestimonials } from "@/lib/data";
+import { whatsappHref } from "@/lib/media";
 import { HomeView } from "@/components/site/home-view";
 
 export default async function HomePage() {
@@ -7,5 +8,10 @@ export default async function HomePage() {
     getSelectedProjects(6),
     getTestimonials(),
   ]);
-  return <HomeView name={s.heroName} avatarUrl={s.avatarUrl} projects={projects} testimonials={testimonials} />;
+  const social = [
+    { label: "LinkedIn", href: s.linkedin },
+    { label: "WhatsApp", href: s.whatsapp && whatsappHref(s.whatsapp) },
+    { label: "Email", href: s.email && `mailto:${s.email}` },
+  ].filter((l) => l.href);
+  return <HomeView name={s.heroName} social={social} projects={projects} testimonials={testimonials} />;
 }

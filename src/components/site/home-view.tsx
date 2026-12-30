@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
@@ -23,6 +24,7 @@ export function HomeView({
 }) {
   const t = useT();
   const ready = useIntroDone();
+  const spotRef = useRef<HTMLDivElement>(null);
   const tools = [...t.about.skillsData.development, ...t.about.skillsData.design].map((s) => s.name);
   const fadeIn = (delay: number) => ({
     initial: { opacity: 0, y: 12 },
@@ -36,13 +38,16 @@ export function HomeView({
       <section
         onPointerMove={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
-          e.currentTarget.style.setProperty("--spot-x", `${e.clientX - r.left}px`);
-          e.currentTarget.style.setProperty("--spot-y", `${e.clientY - r.top}px`);
+          if (spotRef.current) {
+            spotRef.current.style.transform = `translate3d(${e.clientX - r.left}px, ${e.clientY - r.top}px, 0)`;
+          }
         }}
         className="relative isolate"
       >
         <div aria-hidden className="hero-grid-bg pointer-events-none absolute inset-0 -z-10" />
-        <div aria-hidden className="hero-spot pointer-events-none absolute inset-0 -z-10" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div ref={spotRef} className="hero-spot" />
+        </div>
       <div className="container-site grid grid-cols-1 items-center gap-6 pt-6 pb-20 sm:pt-10 sm:pb-24 lg:grid-cols-[1fr_auto] lg:gap-10">
         {/* Living portrait — first on phones, right-hand column on desktop */}
         <motion.div
@@ -61,7 +66,7 @@ export function HomeView({
         <motion.p {...fadeIn(0.55)} className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">
           {t.site.home.intro}
         </motion.p>
-        <motion.p {...fadeIn(0.45)} className="mt-6 inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
+        <motion.p {...fadeIn(0.45)} className="mt-6 inline-flex items-center gap-2 rounded-full border border-border bg-background/60 px-3 py-1 text-xs text-muted-foreground">
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60 [animation-duration:2.4s]" />
             <span className="relative h-2 w-2 rounded-full bg-emerald-500" />

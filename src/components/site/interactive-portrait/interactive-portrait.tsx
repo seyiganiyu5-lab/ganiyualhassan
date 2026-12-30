@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import { createPortraitMotion, damp, toLook, type Attention } from "./motion";
-import { createPortraitRenderer, EYES_AT, PORTRAIT_BOX, PORTRAIT_SRC, type PortraitRenderer } from "./renderer";
+import { createPortraitRenderer, EYES_AT, hasFastGraphics, PORTRAIT_BOX, PORTRAIT_SRC, type PortraitRenderer } from "./renderer";
 
 type Props = {
   /** Describes the photo for screen readers. */
@@ -44,6 +44,7 @@ export function InteractivePortrait({
   const rootRef = useRef<HTMLDivElement>(null);
   const imageRef = useRef<HTMLImageElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const glowRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -74,6 +75,9 @@ export function InteractivePortrait({
     let frame = 0;
     let last = 0;
     let wakeAt = 0;
+    let quality = 1;
+    let frames = 0;
+    let slowFrames = 0;
 
     const readInput = (now: number) => {
       if (rectStale) {
@@ -105,11 +109,28 @@ export function InteractivePortrait({
       input.proximity = Math.max(0, 1 - Math.hypot(dx, dy) / (rect.width * 1.3));
     };
 
+    // data-lite also parks the hero's cursor light, the costliest thing to repaint.
+    const goLite = (next: number) => {
+      quality = next;
+      root.setAttribute("data-lite", "");
+      resize();
+    };
+    // Without a graphics chip the browser draws WebGL on the processor. Following
+    // the cursor promptly matters more than sharpness, so slow machines get fewer pixels.
+    const keepUp = (ms: number) => {
+      frames++;
+      if (ms > frameGap + 26) slowFrames++;
+      if (frames < 12) return;
+      if (slowFrames >= 9 && quality > 0.6) goLite(quality * 0.75);
+      frames = slowFrames = 0;
+    };
+
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick);
       if (now - last < frameGap) return;
       const dt = last ? (now - last) / 1000 : 1 / 60;
       last = now;
+      keepUp(dt * 1000); // before drawing: resizing clears the canvas
       readInput(now);
       const pose = step(dt, input, tuning);
 
@@ -123,8 +144,11 @@ export function InteractivePortrait({
       // Only now is there something on the canvas, so the photo can step aside.
       if (!root.hasAttribute("data-live")) root.setAttribute("data-live", "");
       // The glow sits furthest back, so it drifts against the portrait.
-      root.style.setProperty("--back-x", `${(-pose.headX * 9 * tuning.parallax).toFixed(2)}px`);
-      root.style.setProperty("--back-y", `${(-pose.headY * 6 * tuning.parallax).toFixed(2)}px`);
+      if (glowRef.current) {
+        const x = (-pose.headX * 9 * tuning.parallax).toFixed(2);
+        const y = (-pose.headY * 6 * tuning.parallax).toFixed(2);
+        glowRef.current.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      }
     };
 
     const stop = () => {
@@ -143,14 +167,15 @@ export function InteractivePortrait({
 
     const resize = () => {
       rectStale = true;
-      const ratio = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, touch ? 1.5 : 2) * quality;
       renderer?.resize(Math.round(root.clientWidth * ratio), Math.round(root.clientHeight * ratio));
     };
     const start = () => {
       if (renderer || reduced.matches) return update();
       renderer = createPortraitRenderer(canvas, image);
       wakeAt = performance.now() + WAKE_MS;
-      resize();
+      if (renderer && quality === 1 && !hasFastGraphics()) goLite(0.67);
+      else resize();
       update();
     };
 
@@ -209,7 +234,7 @@ export function InteractivePortrait({
       className={cn("portrait group relative isolate", className)}
       style={{ aspectRatio: `${PORTRAIT_BOX.w} / ${PORTRAIT_BOX.h}`, "--glow": glowIntensity } as React.CSSProperties}
     >
-      <div aria-hidden className="portrait-glow" />
+      <div ref={glowRef} aria-hidden className="portrait-glow" />
       {/* Plain <img>: it doubles as the WebGL texture, so it must be the untouched file. */}
       <img
         ref={imageRef}
@@ -219,7 +244,7 @@ export function InteractivePortrait({
         height={PORTRAIT_BOX.h * 2}
         fetchPriority="high"
         draggable={false}
-        className="portrait-layer group-data-live:opacity-0"
+        className="portrait-layer portrait-photo group-data-live:opacity-0"
       />
       <canvas ref={canvasRef} aria-hidden className="portrait-layer pointer-events-none opacity-0 group-data-live:opacity-100" />
     </div>

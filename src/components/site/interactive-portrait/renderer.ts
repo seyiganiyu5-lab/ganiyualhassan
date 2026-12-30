@@ -86,34 +86,45 @@ void main() {
   float chest = smoothstep(906., 470., p.y);
   vec2 drift = head * parallax;
   p -= drift * vec2(2.4, 1.2) * chest;
-  p -= drift * vec2(4.2, 2.6) * headW;
-  // The face is treated as a rounded surface: its middle travels, its outline
-  // stays, so the head reads as turning rather than sliding.
-  vec2 dome = (p - vec2(338., 312.)) / vec2(80., 118.);
-  p -= drift * vec2(5.6, 3.4) * max(0., 1. - dot(dome, dome)) * headW;
-  p -= drift * vec2(2.2, 1.4) * blob(p, vec2(323., 322.), vec2(19., 25.));
-  p -= drift * vec2(1.8, 1.1) * blob(p, vec2(292., 738.), vec2(110., 75.)); // hands are nearest
+  if (p.y < 460.) {
+    p -= drift * vec2(4.2, 2.6) * headW;
+    // The face is treated as a rounded surface: its middle travels, its outline
+    // stays, so the head reads as turning rather than sliding.
+    vec2 dome = (p - vec2(338., 312.)) / vec2(80., 118.);
+    p -= drift * vec2(5.6, 3.4) * max(0., 1. - dot(dome, dome)) * headW;
+    p -= drift * vec2(2.2, 1.4) * blob(p, vec2(323., 322.), vec2(19., 25.));
+  } else if (p.y > 560.) {
+    p -= drift * vec2(1.8, 1.1) * blob(p, vec2(292., 738.), vec2(110., 75.)); // hands are nearest
+  }
   p.y -= scroll * parallax * (5. * chest + 3. * headW);
 
+  bool isHead = p.y < 460.; // everything below skips the face maths
   // Head turns around the neck; shoulders rise with each breath.
-  float a = -tilt * headW, s = sin(a), c = cos(a);
-  vec2 n = p - vec2(345., 412.);
-  p = vec2(345., 412.) + vec2(n.x * c - n.y * s, n.x * s + n.y * c);
+  if (isHead) {
+    float a = -tilt * headW, s = sin(a), c = cos(a);
+    vec2 n = p - vec2(345., 412.);
+    p = vec2(345., 412.) + vec2(n.x * c - n.y * s, n.x * s + n.y * c);
+  }
   p.y += breath * 1.1 * chest;
   p.x -= (p.x - 370.) * breath * .0022 * blob(p, vec2(370., 560.), vec2(210., 150.));
 
   // Expression, kept very small so the face stays the same face.
-  p.y += brow * 1.7 * (blob(p, vec2(293., 287.), vec2(18., 8.)) + blob(p, vec2(355., 283.), vec2(24., 8.)));
-  float left = blob(p, vec2(300., 357.), vec2(12., 9.)), right = blob(p, vec2(355., 350.), vec2(12., 9.));
-  p += smile * vec2(1.7 * (left - right), 1.8 * (left + right));
+  if (isHead) {
+    p.y += brow * 1.7 * (blob(p, vec2(293., 287.), vec2(18., 8.)) + blob(p, vec2(355., 283.), vec2(24., 8.)));
+    float left = blob(p, vec2(300., 357.), vec2(12., 9.)), right = blob(p, vec2(355., 350.), vec2(12., 9.));
+    p += smile * vec2(1.7 * (left - right), 1.8 * (left + right));
+  }
 
   vec2 src = p;
   vec4 ball = vec4(0.);
   vec2 lids = vec2(0.);
-  eye(p, vec2(297., 12.), vec3(302.9, -.85, 4.4), vec3(309.9, -.7, -2.9), vec3(298., 305.7, 6.2), gaze + vec2(verge, 0.), src, ball, lids);
-  eye(p, vec2(354., 14.5), vec3(296.4, -1.9, 5.4), vec3(303.5, -1.8, -1.7), vec3(356., 299.4, 6.6), gaze - vec2(verge, 0.), src, ball, lids);
+  if (isHead) {
+    eye(p, vec2(297., 12.), vec3(302.9, -.85, 4.4), vec3(309.9, -.7, -2.9), vec3(298., 305.7, 6.2), gaze + vec2(verge, 0.), src, ball, lids);
+    eye(p, vec2(354., 14.5), vec3(296.4, -1.9, 5.4), vec3(303.5, -1.8, -1.7), vec3(356., 299.4, 6.6), gaze - vec2(verge, 0.), src, ball, lids);
+  }
 
   vec4 col = sampleAt(src);           // premultiplied
+  if (col.a < .004) { gl_FragColor = vec4(0.); return; }
   col.rgb = mix(col.rgb, ball.rgb, ball.a);
   col.rgb = mix(col.rgb, vec3(.38, .25, .21), lids.x * .5 * lid);
   col.rgb = mix(col.rgb, vec3(.09, .055, .055), lids.y * .85 * smoothstep(.15, .5, lid));
@@ -128,7 +139,7 @@ void main() {
   vec2 dir = normalize(toLight + vec2(1e-4)) * texel;
   float rim = clamp(col.a - texture2D(photo, (src - box.xy) / box.zw + dir * 2.2).a, 0., 1.);
   col.rgb += vec3(1., .80, .38) * rim * (.06 + .18 * near) * glow * col.a;
-  gl_FragColor = col;
+  gl_FragColor = col * (1. - clamp((at.y - .80) / .19, 0., 1.)); // melts away at the waist
 }`;
 
 const UNIFORMS = [
@@ -141,6 +152,13 @@ export type PortraitRenderer = {
   draw: (pose: Pose, light: { x: number; y: number }, parallax: number, glow: number) => void;
   dispose: () => void;
 };
+
+/** False when the browser would draw WebGL on the processor, e.g. hardware acceleration is off. */
+export function hasFastGraphics(): boolean {
+  const gl = document.createElement("canvas").getContext("webgl", { failIfMajorPerformanceCaveat: true });
+  gl?.getExtension("WEBGL_lose_context")?.loseContext();
+  return gl !== null;
+}
 
 /** Returns null when WebGL is unavailable; the caller keeps showing the plain photo. */
 export function createPortraitRenderer(canvas: HTMLCanvasElement, image: HTMLImageElement): PortraitRenderer | null {

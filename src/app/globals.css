@@ -312,7 +312,9 @@ html[data-intro] .intro-overlay.is-skipping {
   width: 100%;
   height: 100%;
   user-select: none;
-  /* Melts into the page at the waist instead of ending on a hard edge */
+}
+.portrait-photo {
+  /* The canvas does the same fade in its shader. Melts into the page at the waist instead of ending on a hard edge */
   mask-image: linear-gradient(to bottom, #000 80%, transparent 99%);
   -webkit-mask-image: linear-gradient(to bottom, #000 80%, transparent 99%);
 }
@@ -324,7 +326,7 @@ html[data-intro] .intro-overlay.is-skipping {
     radial-gradient(closest-side, color-mix(in oklab, var(--brand) 26%, transparent), transparent) 50% 62% / 100% 78% no-repeat,
     radial-gradient(closest-side, color-mix(in oklab, var(--foreground) 12%, transparent), transparent) 56% 88% / 78% 34% no-repeat;
   opacity: var(--glow, 1);
-  transform: translate3d(var(--back-x, 0), var(--back-y, 0), 0);
+  will-change: transform;
 }
 
 /* ── Home hero backdrop: faint grid + a gold glow that follows the cursor ── */
@@ -339,16 +341,27 @@ html[data-intro] .intro-overlay.is-skipping {
   opacity: 0.7;
 }
 .hero-spot {
-  background: radial-gradient(
-    520px circle at var(--spot-x, 75%) var(--spot-y, 35%),
-    color-mix(in oklab, var(--brand) 16%, transparent),
-    transparent 65%
-  );
-  /* Registered below, so the light glides to the cursor and settles */
-  transition: --spot-x 0.18s ease-out, --spot-y 0.18s ease-out;
+  /* A fixed picture that only slides: moving it never repaints the hero */
+  position: absolute;
+  top: -338px;
+  left: -338px;
+  width: 676px;
+  height: 676px;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--brand) 16%, transparent), transparent);
+  transform: translate3d(70vw, 230px, 0);
+  transition: transform 0.18s ease-out;
+  will-change: transform;
 }
-@property --spot-x { syntax: "<length-percentage>"; inherits: true; initial-value: 75%; }
-@property --spot-y { syntax: "<length-percentage>"; inherits: true; initial-value: 35%; }
+/* No graphics acceleration: flatten both lights into the page so the portrait can keep up */
+section:has(.portrait[data-lite]) .hero-spot {
+  transform: translate(70vw, 230px) !important;
+  transition: none;
+  will-change: auto;
+}
+.portrait[data-lite] .portrait-glow {
+  transform: none !important;
+  will-change: auto;
+}
 
 /* ── Toolbox marquee ── */
 .marquee {

@@ -20,7 +20,7 @@ type Props = {
   className?: string;
 };
 
-const WAKE_MS = 1100; // after the entrance, before it notices the cursor
+const WAKE_MS = 300; // after the entrance, before it notices the cursor
 const TOUCH_MS = 2400; // how long it keeps looking at the last touch
 
 /**
@@ -101,7 +101,7 @@ export function InteractivePortrait({
       }
       const dx = point.x - eyeX;
       const dy = point.y - eyeY;
-      input.look = { x: toLook(dx, window.innerWidth * 0.17), y: toLook(dy, window.innerHeight * 0.3) };
+      input.look = { x: toLook(dx, window.innerWidth * 0.22), y: toLook(dy, window.innerHeight * 0.3) };
       input.proximity = Math.max(0, 1 - Math.hypot(dx, dy) / (rect.width * 1.3));
     };
 
@@ -116,8 +116,8 @@ export function InteractivePortrait({
       const lit = pointer ?? { x: rect.left + rect.width * 0.25, y: rect.top + rect.height * 0.2 };
       const lx = Math.min(1.5, Math.max(-0.5, (lit.x - rect.left) / rect.width));
       const ly = Math.min(1.5, Math.max(-0.5, (lit.y - rect.top) / rect.height));
-      light.x = damp(light.x, lx, 4, Math.min(dt, 0.1));
-      light.y = damp(light.y, ly, 4, Math.min(dt, 0.1));
+      light.x = damp(light.x, lx, 10, Math.min(dt, 0.1));
+      light.y = damp(light.y, ly, 10, Math.min(dt, 0.1));
 
       renderer?.draw(pose, light, tuning.parallax, glowIntensity);
       // Only now is there something on the canvas, so the photo can step aside.

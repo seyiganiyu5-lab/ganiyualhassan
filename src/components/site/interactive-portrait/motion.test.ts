@@ -10,7 +10,7 @@ const seeded = (s: number) => () => ((s = (s * 16807) % 2147483647) / 2147483647
 test("eyes ease toward the cursor, stay in range, and settle back", () => {
   const step = createPortraitMotion(seeded(7));
   const right: Attention = { ...idle, look: { x: 1, y: 0 }, proximity: 1 };
-  assert.ok(step(1 / 60, right, tuning).gazeX < 0.2, "must not snap");
+  assert.ok(step(1 / 60, right, tuning).gazeX < 0.35, "must not snap");
   for (let i = 0; i < 90; i++) step(1 / 60, right, { ...tuning, tracking: 5 });
   const held = step(1 / 60, right, { ...tuning, tracking: 5 }).gazeX;
   assert.ok(held > 0.8 && held <= 1, `held ${held}`);

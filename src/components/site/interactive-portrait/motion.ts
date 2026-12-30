@@ -102,7 +102,7 @@ export function createPortraitMotion(random: () => number = Math.random) {
     }
 
     const attention = input.look ? (input.focused ? 1 : 0.62 + 0.38 * input.proximity) : 0;
-    pose.attention = damp(pose.attention, attention, 3.5, dt);
+    pose.attention = damp(pose.attention, attention, 8, dt);
 
     const strength = tuning.tracking * (input.look ? 0.8 + 0.2 * attention : 0);
     const targetX = clamp((input.look?.x ?? 0) * strength + glance.x * tuning.idle, -1, 1);
@@ -111,19 +111,19 @@ export function createPortraitMotion(random: () => number = Math.random) {
     // People often blink as they look somewhere new.
     if (time > shiftAt && Math.abs(targetX - pose.gazeX) > 0.75) {
       shiftAt = time + 2;
-      if (random() < 0.45 && blinkAt - time > 0.5) blinkAt = time + 0.04;
+      if (random() < 0.12 && blinkAt - time > 0.5) blinkAt = time + 0.04;
     }
 
     // Two easings in a row: the eyes gather speed and settle instead of snapping.
-    const eyeSpeed = input.look ? 17 : 5;
+    const eyeSpeed = input.look ? 42 : 6;
     eyes = { x: damp(eyes.x, targetX, eyeSpeed, dt), y: damp(eyes.y, targetY, eyeSpeed, dt) };
-    pose.gazeX = damp(pose.gazeX, eyes.x, 22, dt);
-    pose.gazeY = damp(pose.gazeY, eyes.y, 22, dt);
+    pose.gazeX = damp(pose.gazeX, eyes.x, 50, dt);
+    pose.gazeY = damp(pose.gazeY, eyes.y, 50, dt);
 
     // The head follows the eyes, later and less.
     const sway = Math.sin(time * 0.43) * 0.05 * tuning.idle;
-    pose.headX = damp(pose.headX, clamp((input.look?.x ?? 0) * strength, -1, 1) * (0.7 + 0.3 * attention) + sway, 2.6, dt);
-    pose.headY = damp(pose.headY, clamp((input.look?.y ?? 0) * strength, -1, 1) * (0.7 + 0.3 * attention), 2.6, dt);
+    pose.headX = damp(pose.headX, clamp((input.look?.x ?? 0) * strength, -1, 1) * (0.7 + 0.3 * attention) + sway, 8, dt);
+    pose.headY = damp(pose.headY, clamp((input.look?.y ?? 0) * strength, -1, 1) * (0.7 + 0.3 * attention), 8, dt);
 
     pose.breath = Math.sin(time * 1.45) * tuning.idle;
     pose.tilt = pose.headX * 0.028 + Math.sin(time * 0.31 + 1) * 0.0045 * tuning.idle;

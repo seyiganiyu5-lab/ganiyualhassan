@@ -345,7 +345,7 @@ html[data-intro] .intro-overlay.is-skipping {
     transparent 65%
   );
   /* Registered below, so the light glides to the cursor and settles */
-  transition: --spot-x 0.5s ease-out, --spot-y 0.5s ease-out;
+  transition: --spot-x 0.18s ease-out, --spot-y 0.18s ease-out;
 }
 @property --spot-x { syntax: "<length-percentage>"; inherits: true; initial-value: 75%; }
 @property --spot-y { syntax: "<length-percentage>"; inherits: true; initial-value: 35%; }
